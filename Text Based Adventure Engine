@@ -1,0 +1,98 @@
+#include <stdio.h> 
+#include <string.h> 
+#include <ctype.h> 
+#define MAX_ROOMS 5 
+#define MAX_ITEMS 5 
+#define MAX_INV 5 
+#define MAX_STR 64 
+enum { N, E, S, W }; 
+typedef struct { char name[MAX_STR]; } Item; 
+typedef struct { char name[MAX_STR], desc[256]; int exits[4], items[MAX_ITEMS]; } Room; 
+typedef struct { Room rms[MAX_ROOMS]; Item its[MAX_ITEMS]; int cur_r, inv[MAX_INV], 
+run; } Game; 
+void show_menu(Game *g) { 
+Room *r = &g->rms[g->cur_r]; 
+printf("\n==========================================\n"); 
+printf(" LOCATION: %s\n", r->name); 
+printf(" %s\n", r->desc); 
+printf("==========================================\n"); 
+int count = 0; 
+for (int i=0; i<MAX_ITEMS; i++) { 
+if (r->items[i] >= 0) { 
+count++; 
+printf(" [%d] Found: %s\n", count, g->its[r->items[i]].name); 
+} 
+} 
+if (count > 1) { 
+printf("\n ! NOTICE: You can only pick ONE item here !\n"); 
+printf(" [1] Take the %s\n", g->its[r->items[0]].name); 
+printf(" [2] Take the %s\n", g->its[r->items[1]].name); 
+printf(" [G] Ignore both and move on\n"); 
+} else if (count == 1) { 
+printf(" [1] Take the %s\n", g->its[r->items[0]].name); 
+printf(" [G] Ignore and move on\n"); 
+} 
+printf("\n NAVIGATION:"); 
+if (r->exits[N] >= 0) printf("\n [N] Move Forward (North)"); 
+if (r->exits[S] >= 0) printf("\n [S] Return (South)"); 
+if (r->exits[E] >= 0) printf("\n [E] Turn East"); 
+if (r->exits[W] >= 0) printf("\n [W] Turn West"); 
+printf("\n\n [I] Inventory  [Q] Quit\n"); 
+printf("------------------------------------------\n"); 
+printf("Choice > "); 
+} 
+void handle_choice(Game *g, char c) { 
+Room *r = &g->rms[g->cur_r]; 
+c = (char)tolower(c); 
+if (c == '1' || c == '2') { 
+int idx = (c == '1') ? 0 : 1; 
+if (r->items[idx] >= 0) { 
+printf("\nYou picked up the %s!\n", g->its[r->items[idx]].name); 
+g->inv[0] = r->items[idx]; // Add to inventory 
+r->items[0] = -1; r->items[1] = -1; // Remove BOTH from room (Only pick one) 
+} else { 
+printf("\nNothing to pick here.\n"); 
+} 
+} 
+else if (c == 'n' && r->exits[N] >= 0) g->cur_r = r->exits[N]; 
+else if (c == 's' && r->exits[S] >= 0) g->cur_r = r->exits[S]; 
+else if (c == 'e' && r->exits[E] >= 0) g->cur_r = r->exits[E]; 
+else if (c == 'w' && r->exits[W] >= 0) g->cur_r = r->exits[W]; 
+else if (c == 'g') printf("\nYou decide to leave the items behind.\n"); 
+else if (c == 'i') { 
+printf("\nINVENTORY: %s\n", (g->inv[0] >= 0) ? g->its[g->inv[0]].name : "Empty"); 
+} 
+else if (c == 'q') g->run = 0; 
+} 
+int main() { 
+Game g = {0}; g.run = 1; 
+for(int i=0; i<MAX_INV; i++) g.inv[i] = -1; 
+for(int r=0; r<MAX_ROOMS; r++) { 
+for(int d=0; d<4; d++) g.rms[r].exits[d] = -1; 
+for(int i=0; i<MAX_ITEMS; i++) g.rms[r].items[i] = -1; 
+} 
+strcpy(g.rms[0].name, "The Armory Entrance"); 
+strcpy(g.rms[0].desc, "Two pedestals stand before you. To the North are stairs, to the East is a 
+dark door."); 
+g.rms[0].exits[N] = 1; // North to Stairs 
+g.rms[0].exits[E] = 2; // East to Library 
+strcpy(g.its[0].name, "Steel Sword"); 
+strcpy(g.its[1].name, "Wooden Shield"); 
+g.rms[0].items[0] = 0; 
+g.rms[0].items[1] = 1; 
+strcpy(g.rms[1].name, "The High Stairs"); 
+strcpy(g.rms[1].desc, "You are climbing upward. The air is thin."); 
+g.rms[1].exits[S] = 0; 
+strcpy(g.rms[2].name, "Dusty Library"); 
+strcpy(g.rms[2].desc, "Rows of books line the walls. It is very quiet."); 
+g.rms[2].exits[W] = 0; 
+while (g.run) { 
+show_menu(&g); 
+char buf[10]; 
+if (!fgets(buf, 10, stdin)) break; 
+ 
+ 
+        handle_choice(&g, buf[0]); 
+    } 
+    return 0; 
+} 
